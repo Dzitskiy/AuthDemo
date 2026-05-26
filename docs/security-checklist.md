@@ -1,0 +1,26 @@
+# Security checklist для production
+
+- HTTPS обязателен для API, внешнего провайдера, OAuth redirect URI и browser-based клиентов.
+- Не хранить access token в небезопасном месте. `localStorage` опасен при XSS.
+- Не использовать `id_token` как access token.
+- Проверять issuer (`iss`).
+- Проверять audience (`aud`).
+- Проверять signature.
+- Проверять lifetime (`exp`, `nbf`).
+- Использовать короткоживущий access token.
+- Использовать refresh token rotation, если возможно.
+- Хранить refresh tokens в защищенном серверном хранилище, а не в памяти процесса.
+- Не использовать Resource Owner Password для новых приложений.
+- Не использовать Implicit Flow для новых приложений.
+- Не делать авторизацию только на frontend.
+- Не завязывать всю систему на одну роль `Admin`.
+- Использовать policies для бизнес-доступа.
+- Использовать resource-based authorization для правил, зависящих от конкретного объекта.
+- Логировать security-события: login success/failure, forbidden, token validation failures, privilege changes.
+- Не хранить client secrets в репозитории.
+- Для external OAuth не хранить client secrets в Docker image.
+- Для external login продумать account linking.
+- Для browser-based приложений учитывать CSRF и XSS.
+- Для cookies использовать `HttpOnly`, `Secure`, `SameSite`.
+- Для JWT не отключать проверку lifetime, issuer, audience и signature.
+- Для Swagger OAuth не использовать production client secrets в публичной документации.

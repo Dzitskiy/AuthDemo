@@ -1,0 +1,142 @@
+@baseUrl = http://localhost:5007
+
+### Expected status map
+# No token on protected endpoint -> 401
+# Valid token without required role/permission -> 403
+# Valid token with required role/permission -> 200
+
+### Public endpoint
+GET {{baseUrl}}/api/public
+
+### Protected profile without token: 401
+GET {{baseUrl}}/api/profile
+
+### Login admin
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "admin",
+  "password": "admin"
+}
+
+### Login manager
+# @name loginManager
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "manager",
+  "password": "manager"
+}
+
+### Login user
+# @name loginUser
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "user",
+  "password": "user"
+}
+
+### Local token variables
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+@managerToken = {{loginManager.response.body.$.accessToken}}
+@userToken = {{loginUser.response.body.$.accessToken}}
+@adminRefreshToken = {{loginAdmin.response.body.$.refreshToken}}
+
+### Protected profile with admin token
+GET {{baseUrl}}/api/profile
+Authorization: Bearer {{adminToken}}
+
+### Refresh access token
+# @name refreshAdmin
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{adminRefreshToken}}"
+}
+
+### Use refreshed access token: 200
+@refreshedAdminToken = {{refreshAdmin.response.body.$.accessToken}}
+GET {{baseUrl}}/api/jwt/admin
+Authorization: Bearer {{refreshedAdminToken}}
+
+### Misuse refresh token as access token: 401
+GET {{baseUrl}}/api/jwt/admin
+Authorization: Bearer {{adminRefreshToken}}
+
+### Revoke refresh token
+POST {{baseUrl}}/api/auth/refresh/revoke
+Content-Type: application/json
+
+{
+  "refreshToken": "{{adminRefreshToken}}"
+}
+
+### Refresh after revoke: 401
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{adminRefreshToken}}"
+}
+
+### Admin endpoint with admin token: 200
+GET {{baseUrl}}/api/jwt/admin
+Authorization: Bearer {{adminToken}}
+
+### Admin endpoint with user token: 403
+GET {{baseUrl}}/api/jwt/admin
+Authorization: Bearer {{userToken}}
+
+### Reports endpoint with manager token: 200
+GET {{baseUrl}}/api/jwt/reports
+Authorization: Bearer {{managerToken}}
+
+### Delete users endpoint with manager token: 403
+DELETE {{baseUrl}}/api/jwt/users/user-123
+Authorization: Bearer {{managerToken}}
+
+### Delete users endpoint with admin token: 200
+DELETE {{baseUrl}}/api/jwt/users/user-123
+Authorization: Bearer {{adminToken}}
+
+### Order access as owner: user reads order-1, 200
+GET {{baseUrl}}/api/orders/order-1
+Authorization: Bearer {{userToken}}
+
+### Order access as non-owner: user reads order-2, 403
+GET {{baseUrl}}/api/orders/order-2
+Authorization: Bearer {{userToken}}
+
+### Cookie login
+# @name cookieLogin
+POST {{baseUrl}}/api/cookie/login
+Content-Type: application/json
+
+{
+  "userName": "manager",
+  "password": "manager"
+}
+
+### Cookie profile
+# Works in REST clients that preserve cookies between requests.
+GET {{baseUrl}}/api/cookie/profile
+
+### Cookie logout
+POST {{baseUrl}}/api/cookie/logout
+
+### GitHub external provider login
+# Open this in a browser because OAuth requires redirects.
+GET {{baseUrl}}/api/external/github/login?returnUrl=http://localhost:5173
+
+### GitHub external provider profile
+# Works after browser login has issued the local auth-webinar-demo cookie.
+GET {{baseUrl}}/api/external/github/profile
+
+### GitHub provider-only policy
+GET {{baseUrl}}/api/external/github/provider-only

@@ -1,0 +1,25 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/AuthDemo.Api/Dockerfile
+    container_name: auth-demo-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+    Authentication__GitHub__ClientId: ${GITHUB_CLIENT_ID:-}
+      Authentication__GitHub__ClientSecret: ${GITHUB_CLIENT_SECRET:-}
+    ports:
+      - "5007:8080"
+
+  ui:
+    build:
+      context: ./src/AuthDemo.Ui
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:5007
+    container_name: auth-demo-ui
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
